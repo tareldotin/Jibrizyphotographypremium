@@ -1,11 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play, Sparkles } from 'lucide-react';
+import {
+  Aperture,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  Sparkles,
+  Upload,
+} from 'lucide-react';
 import type { PhotoWork } from '../data/photos';
 import { generateHalftoneDataUrl } from '../utils/halftone';
 
 interface CurvedScannerShowcaseProps {
   photos: PhotoWork[];
   onSelectPhoto: (photo: PhotoWork) => void;
+  onOpenAdminUpload: () => void;
 }
 
 const SPARKLES = Array.from({ length: 24 }, (_, idx) => ({
@@ -17,9 +26,27 @@ const SPARKLES = Array.from({ length: 24 }, (_, idx) => ({
   delay: `${(idx % 6) * 0.35}s`,
 }));
 
+interface OpticalSlotItem {
+  key: string;
+  slotCode: string;
+  label: string;
+  photo: PhotoWork | null;
+}
+
+const EMPTY_OPTICAL_SLOTS: OpticalSlotItem[] = [
+  { key: 'empty-1', slotCode: 'PLATE // 01', label: 'Awaiting Editorial Frame', photo: null },
+  { key: 'empty-2', slotCode: 'PLATE // 02', label: 'Awaiting Portrait Frame', photo: null },
+  { key: 'empty-3', slotCode: 'PLATE // 03', label: 'Awaiting Fashion Frame', photo: null },
+  { key: 'empty-4', slotCode: 'PLATE // 04', label: 'Upload Your Master Shot', photo: null },
+  { key: 'empty-5', slotCode: 'PLATE // 05', label: 'Awaiting Wedding Frame', photo: null },
+  { key: 'empty-6', slotCode: 'PLATE // 06', label: 'Awaiting Automotive Frame', photo: null },
+  { key: 'empty-7', slotCode: 'PLATE // 07', label: 'Awaiting Studio Frame', photo: null },
+];
+
 export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
   photos,
   onSelectPhoto,
+  onOpenAdminUpload,
 }) => {
   const [halftones, setHalftones] = useState<Record<string, string>>({});
   const [isPaused, setIsPaused] = useState(false);
@@ -28,8 +55,25 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
     typeof window !== 'undefined' ? window.innerWidth : 1280
   );
 
-  // Continuous unwrapped scroll offset in "card slot" units
-  const phaseRef = useRef<number>(3); // Starts centered nicely on card index 3 (Acid Horizon Split)
+  // Build 7 optical slots from uploaded photos (or clean studio optical plates when empty)
+  const slots: OpticalSlotItem[] = useMemo(() => {
+    if (photos.length === 0) return EMPTY_OPTICAL_SLOTS;
+    const minSlots = 7;
+    const list: OpticalSlotItem[] = [];
+    const totalNeeded = Math.max(minSlots, photos.length);
+    for (let i = 0; i < totalNeeded; i++) {
+      const p = photos[i % photos.length];
+      list.push({
+        key: `${p.id}-slot-${i}`,
+        slotCode: p.code,
+        label: p.title,
+        photo: p,
+      });
+    }
+    return list;
+  }, [photos]);
+
+  const phaseRef = useRef<number>(3);
   const targetOffsetRef = useRef<number | null>(null);
   const velocityRef = useRef<number>(0);
   const dragStartXRef = useRef<number>(0);
@@ -38,7 +82,7 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
 
   const [renderPhase, setRenderPhase] = useState<number>(3);
 
-  // Pre-compute authentic halftone dot-matrix textures for every hero photo
+  // Pre-compute halftone dot-matrix textures for uploaded photos
   useEffect(() => {
     let active = true;
     photos.forEach((p) => {
@@ -59,7 +103,6 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Smooth 60fps optical conveyor animation loop
   useEffect(() => {
     let rafId = 0;
     let lastTime = performance.now();
@@ -78,7 +121,6 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
         }
       } else if (!isDragging) {
         if (!isPaused) {
-          // Gentle editorial conveyor glide from left (-u halftone) across center laser into color (+u)
           phaseRef.current -= dt * 0.24;
         }
         if (Math.abs(velocityRef.current) > 0.001) {
@@ -95,9 +137,8 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [isPaused, isDragging]);
 
-  const count = photos.length;
+  const count = slots.length;
 
-  // Responsive optical screen spacing & card dimensions
   const cardWidth = useMemo(() => {
     if (viewportWidth < 640) return 152;
     if (viewportWidth < 1024) return 188;
@@ -140,31 +181,22 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
     targetOffsetRef.current = Math.round(base + delta);
   };
 
-  // Compute wrapped shortest offset u in [-count/2, +count/2]
-  const cards = photos.map((photo, index) => {
+  const cards = slots.map((slot, index) => {
     let raw = (index - renderPhase) % count;
     if (raw < -count / 2) raw += count;
     if (raw > count / 2) raw -= count;
-    // Wrap again defensively if count is even/small
     if (raw < -count / 2) raw += count;
     if (raw > count / 2) raw -= count;
 
     const u = raw;
     const absU = Math.abs(u);
 
-    // True concave panoramic lens geometry:
-    // Center card sits recessed (-180px Z); outer cards sweep forward (+Z) and tilt inward!
     const angleDeg = -u * 12;
     const translateZ = -180 + u * u * 34;
     const perspFactor = perspectivePx / (perspectivePx - translateZ);
-    // Dividing screen step by perspFactor preserves uniform ~16px visual gaps across the entire curve
     const translateX = (u * slotSpacing) / perspFactor;
     const opacity = absU > 2.95 ? Math.max(0, 1 - (absU - 2.95) / 0.5) : 1;
 
-    // Live Laser Split Calculation:
-    // Cards on the LEFT (u < -0.54) -> 100% Halftone monochrome
-    // Cards on the RIGHT (u > +0.54) -> 100% Graded Studio Color
-    // Center crossing (-0.54 <= u <= +0.54) -> Split right on the laser line!
     const halfSpan = 0.54;
     let colorLeftClipPct = 0;
     if (u <= -halfSpan) {
@@ -172,7 +204,6 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
     } else if (u >= halfSpan) {
       colorLeftClipPct = 0;
     } else {
-      // u = -halfSpan -> 100% clipped (all halftone); u = 0 -> 50%; u = +halfSpan -> 0% clipped (all color)
       colorLeftClipPct = ((halfSpan - u) / (halfSpan * 2)) * 100;
     }
 
@@ -180,7 +211,7 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
     const isNearCenter = absU < 0.65;
 
     return {
-      photo,
+      slot,
       u,
       absU,
       angleDeg,
@@ -193,14 +224,13 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
     };
   });
 
-  // Determine which photo is currently passing through the laser beam
   const centerCard = cards.reduce((best, curr) =>
     curr.absU < best.absU ? curr : best
   );
 
   return (
     <div className="relative w-full select-none mt-4 sm:mt-6">
-      {/* Ambient Radial Neon Green Darkroom Mist behind the scanner */}
+      {/* Ambient Radial Neon Green Mist */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[540px] sm:w-[760px] h-[340px] sm:h-[420px] rounded-full blur-[95px] opacity-60"
@@ -210,7 +240,7 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
         }}
       />
 
-      {/* Side edge vignettes blending outer curved cards cleanly into #050507 */}
+      {/* Side vignettes */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-36 z-40 bg-gradient-to-r from-[#050507] via-[#050507]/70 to-transparent"
@@ -220,7 +250,7 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
         className="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-36 z-40 bg-gradient-to-l from-[#050507] via-[#050507]/70 to-transparent"
       />
 
-      {/* Interactive 3D Curved Stage */}
+      {/* 3D Curved Stage */}
       <div
         data-cursor={isDragging ? 'SCANNING' : 'DRAG / SCAN'}
         onPointerDown={handlePointerDown}
@@ -235,7 +265,7 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
           perspectiveOrigin: '50% 50%',
         }}
       >
-        {/* Subtle Sparkle Particles drifting around the center laser beam */}
+        {/* Floating micro-sparkles */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30">
           {SPARKLES.map((s) => (
             <span
@@ -255,14 +285,14 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
           ))}
         </div>
 
-        {/* 3D Track Container */}
+        {/* 3D Track */}
         <div
           className="relative w-full h-full flex items-center justify-center"
           style={{ transformStyle: 'preserve-3d' }}
         >
           {cards.map(
             ({
-              photo,
+              slot,
               angleDeg,
               translateZ,
               translateX,
@@ -271,16 +301,21 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
               zIndex,
               isNearCenter,
             }) => {
-              const halftoneUrl = halftones[photo.id];
+              const photo = slot.photo;
+              const halftoneUrl = photo ? halftones[photo.id] : undefined;
+
               return (
                 <div
-                  key={photo.id}
+                  key={slot.key}
                   onClick={() => {
-                    if (!didDragMoveRef.current) {
+                    if (didDragMoveRef.current) return;
+                    if (photo) {
                       onSelectPhoto(photo);
+                    } else {
+                      onOpenAdminUpload();
                     }
                   }}
-                  data-cursor="INSPECT"
+                  data-cursor={photo ? 'INSPECT' : 'UPLOAD'}
                   style={{
                     width: `${cardWidth}px`,
                     height: `${cardHeight}px`,
@@ -292,52 +327,112 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
                   }}
                   className="absolute rounded-2xl overflow-hidden border border-white/15 bg-[#0e1014] shadow-[0_24px_70px_rgba(0,0,0,0.88)] group cursor-pointer transition-[border-color] duration-300 hover:border-[#8CFF1A]/60"
                 >
-                  {/* Layer 1: Raw Monochrome Halftone Dot-Matrix Print (Left of laser) */}
-                  {halftoneUrl ? (
-                    <img
-                      src={halftoneUrl}
-                      alt={`${photo.title} halftone contact print`}
-                      draggable={false}
-                      className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-                    />
+                  {photo ? (
+                    <>
+                      {/* Uploaded Photo: Left Halftone -> Right Graded Studio Color */}
+                      {halftoneUrl ? (
+                        <img
+                          src={halftoneUrl}
+                          alt={`${photo.title} halftone contact print`}
+                          draggable={false}
+                          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                        />
+                      ) : (
+                        <img
+                          src={photo.image}
+                          alt={`${photo.title} monochrome`}
+                          draggable={false}
+                          className="absolute inset-0 w-full h-full object-cover grayscale contrast-150 brightness-110 pointer-events-none"
+                        />
+                      )}
+
+                      <img
+                        src={photo.image}
+                        alt={photo.title}
+                        draggable={false}
+                        style={{
+                          clipPath: `inset(0 0 0 ${colorLeftClipPct.toFixed(2)}%)`,
+                        }}
+                        className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                      />
+
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-white/[0.06] opacity-70 group-hover:opacity-95 transition-opacity pointer-events-none" />
+
+                      <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+                        <div className="text-left">
+                          <div className="font-mono-tech text-[9px] tracking-[0.18em] text-[#8CFF1A]">
+                            {photo.code}
+                          </div>
+                          <div className="text-xs font-medium text-white truncate max-w-[140px]">
+                            {photo.title}
+                          </div>
+                        </div>
+                        <span className="font-mono-tech text-[9px] px-1.5 py-0.5 rounded bg-black/70 border border-white/15 text-white/80">
+                          {photo.aperture}
+                        </span>
+                      </div>
+                    </>
                   ) : (
-                    <img
-                      src={photo.image}
-                      alt={`${photo.title} monochrome`}
-                      draggable={false}
-                      className="absolute inset-0 w-full h-full object-cover grayscale contrast-150 brightness-110 pointer-events-none"
-                    />
+                    /* Clean Optical Darkroom Film Plate when 0 demo images exist */
+                    <>
+                      {/* Monochrome halftone matrix plate (left of laser) */}
+                      <div
+                        className="absolute inset-0 flex flex-col justify-between p-4"
+                        style={{
+                          backgroundImage:
+                            'radial-gradient(rgba(255,255,255,0.14) 1px, transparent 0)',
+                          backgroundSize: '6px 6px',
+                          backgroundColor: '#111317',
+                        }}
+                      >
+                        <div className="flex items-center justify-between font-mono-tech text-[9px] text-white/45 tracking-widest">
+                          <span>{slot.slotCode}</span>
+                          <span>RAW</span>
+                        </div>
+                        <div className="flex flex-col items-center justify-center text-center my-auto">
+                          <div className="w-11 h-11 rounded-full border border-white/15 flex items-center justify-center mb-2.5 text-white/40">
+                            <Aperture className="w-5 h-5" />
+                          </div>
+                          <span className="font-mono-tech text-[10px] text-white/55 tracking-wider">
+                            {slot.label}
+                          </span>
+                        </div>
+                        <div className="font-mono-tech text-[9px] text-white/30 tracking-widest text-center">
+                          JIBRIZY STUDIO
+                        </div>
+                      </div>
+
+                      {/* Illuminated Emerald Optical Prism layer (right of laser) */}
+                      <div
+                        style={{
+                          clipPath: `inset(0 0 0 ${colorLeftClipPct.toFixed(2)}%)`,
+                          background:
+                            'radial-gradient(circle at 60% 35%, rgba(140,255,26,0.22), rgba(14,22,18,0.96) 68%)',
+                        }}
+                        className="absolute inset-0 flex flex-col justify-between p-4"
+                      >
+                        <div className="flex items-center justify-between font-mono-tech text-[9px] text-[#8CFF1A] tracking-widest">
+                          <span>{slot.slotCode}</span>
+                          <span>COLOR</span>
+                        </div>
+                        <div className="flex flex-col items-center justify-center text-center my-auto">
+                          <div className="w-11 h-11 rounded-full border border-[#8CFF1A]/50 bg-[#8CFF1A]/10 flex items-center justify-center mb-2.5 text-[#8CFF1A] shadow-[0_0_20px_rgba(140,255,26,0.25)] group-hover:scale-110 transition-transform">
+                            <Upload className="w-4 h-4" />
+                          </div>
+                          <span className="font-mono-tech text-[10px] text-[#D8FF9C] tracking-wider">
+                            {slot.label}
+                          </span>
+                          <span className="mt-1 text-[10px] text-white/45">
+                            Click to upload
+                          </span>
+                        </div>
+                        <div className="font-mono-tech text-[9px] text-[#8CFF1A]/65 tracking-widest text-center">
+                          OPEN STUDIO ADMIN
+                        </div>
+                      </div>
+                    </>
                   )}
 
-                  {/* Layer 2: Graded Studio Color Master (Right of laser, dynamically clipped) */}
-                  <img
-                    src={photo.image}
-                    alt={photo.title}
-                    draggable={false}
-                    style={{
-                      clipPath: `inset(0 0 0 ${colorLeftClipPct.toFixed(2)}%)`,
-                    }}
-                    className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-                  />
-
-                  {/* Subtle glass sheen & EXIF tag on hover */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-white/[0.06] opacity-70 group-hover:opacity-95 transition-opacity pointer-events-none" />
-
-                  <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-                    <div className="text-left">
-                      <div className="font-mono-tech text-[9px] tracking-[0.18em] text-[#8CFF1A]">
-                        {photo.code}
-                      </div>
-                      <div className="text-xs font-medium text-white truncate max-w-[140px]">
-                        {photo.title}
-                      </div>
-                    </div>
-                    <span className="font-mono-tech text-[9px] px-1.5 py-0.5 rounded bg-black/70 border border-white/15 text-white/80">
-                      {photo.aperture}
-                    </span>
-                  </div>
-
-                  {/* Subtle green inner border flare when slicing through laser */}
                   {isNearCenter && (
                     <div className="absolute inset-0 rounded-2xl ring-1 ring-[#8CFF1A]/30 pointer-events-none" />
                   )}
@@ -347,12 +442,11 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
           )}
         </div>
 
-        {/* SIGNATURE CENTER VERTICAL NEON-GREEN LASER SCANNER BEAM */}
+        {/* Center Vertical Neon Green Laser Beam */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 h-[78%] flex items-center justify-center"
         >
-          {/* Wide green outer bloom */}
           <div
             className="absolute w-16 h-[112%] rounded-full blur-2xl opacity-75"
             style={{
@@ -360,7 +454,6 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
                 'linear-gradient(180deg, transparent 0%, rgba(132,255,26,0.55) 22%, rgba(168,255,66,0.8) 50%, rgba(132,255,26,0.55) 78%, transparent 100%)',
             }}
           />
-          {/* Medium tight emerald aura */}
           <div
             className="absolute w-5 h-[104%] rounded-full blur-md opacity-90"
             style={{
@@ -368,7 +461,6 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
                 'linear-gradient(180deg, transparent 0%, #8CFF1A 18%, #D8FF9C 50%, #8CFF1A 82%, transparent 100%)',
             }}
           />
-          {/* Razor-sharp white-lime optical laser core */}
           <div
             className="relative w-[2.5px] h-full rounded-full shadow-[0_0_16px_#8CFF1A,0_0_32px_#8CFF1A]"
             style={{
@@ -379,7 +471,7 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
         </div>
       </div>
 
-      {/* Subtle Scanner Telemetry & Interactive Controls Bar */}
+      {/* Scanner Telemetry & Controls */}
       <div className="relative z-40 max-w-4xl mx-auto px-4 mt-1 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono-tech text-white/55">
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10">
@@ -389,7 +481,16 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
             <span className="text-[#8CFF1A]">COLOR GRADE</span>
           </span>
           <span className="hidden sm:inline text-white/40">
-            NOW SCANNING: <strong className="text-white/85 font-normal">{centerCard.photo.title}</strong>
+            {centerCard.slot.photo ? (
+              <>
+                SCANNING:{' '}
+                <strong className="text-white/85 font-normal">
+                  {centerCard.slot.photo.title}
+                </strong>
+              </>
+            ) : (
+              'NO DEMO IMAGES — UPLOAD YOUR OWN VIA ADMIN ($0)'
+            )}
           </span>
         </div>
 
@@ -419,14 +520,27 @@ export const CurvedScannerShowcase: React.FC<CurvedScannerShowcaseProps> = ({
           >
             <ChevronRight className="w-4 h-4" />
           </button>
-          <button
-            type="button"
-            onClick={() => onSelectPhoto(centerCard.photo)}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 h-8 rounded-full border border-[#8CFF1A]/35 bg-[#8CFF1A]/10 text-[#D8FF9C] hover:bg-[#8CFF1A]/20 transition-colors cursor-pointer"
-          >
-            <Sparkles className="w-3 h-3" />
-            <span>INSPECT FRAME</span>
-          </button>
+          {centerCard.slot.photo ? (
+            <button
+              type="button"
+              onClick={() =>
+                centerCard.slot.photo && onSelectPhoto(centerCard.slot.photo)
+              }
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 h-8 rounded-full border border-[#8CFF1A]/35 bg-[#8CFF1A]/10 text-[#D8FF9C] hover:bg-[#8CFF1A]/20 transition-colors cursor-pointer"
+            >
+              <Sparkles className="w-3 h-3" />
+              <span>INSPECT FRAME</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAdminUpload}
+              className="inline-flex items-center gap-1.5 px-3 h-8 rounded-full border border-[#8CFF1A]/40 bg-[#8CFF1A]/12 text-[#D8FF9C] hover:bg-[#8CFF1A]/20 transition-colors cursor-pointer"
+            >
+              <Upload className="w-3 h-3" />
+              <span>UPLOAD SHOTS</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

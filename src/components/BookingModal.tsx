@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Calendar, CheckCircle2, Sparkles, X } from 'lucide-react';
-import { STUDIO_PACKAGES } from '../data/photos';
+import { ArrowRight, Calendar, CheckCircle2, MapPin, Phone, Sparkles, X } from 'lucide-react';
+import { useStudio } from '../context/useStudio';
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -16,14 +16,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   presetNote,
   onClose,
 }) => {
+  const { packages, collections, settings, submitBooking } = useStudio();
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [selectedPkg, setSelectedPkg] = useState(
-    presetPackage || STUDIO_PACKAGES[1].name
+    presetPackage || packages[1]?.name || packages[0]?.name || 'Editorial Portrait'
+  );
+  const [collectionFocus, setCollectionFocus] = useState(
+    collections[0]?.name || 'Editorial'
   );
   const [shootDate, setShootDate] = useState('');
+  const [location, setLocation] = useState('');
   const [brief, setBrief] = useState(presetNote || '');
-  const [refCode, setRefCode] = useState<number | null>(null);
+  const [refCode, setRefCode] = useState<string | null>(null);
 
   const [prevPresetPkg, setPrevPresetPkg] = useState(presetPackage);
   if (presetPackage !== prevPresetPkg) {
@@ -46,17 +53,30 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onClose]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim()) return;
-    setRefCode(Math.floor(1000 + Math.random() * 9000));
+
+    const saved = await submitBooking({
+      name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      packageName: selectedPkg,
+      collectionFocus,
+      shootDate,
+      location: location.trim() || 'Studio Stage',
+      brief: brief.trim(),
+    });
+    setRefCode(saved.refCode);
   };
 
   const resetAndClose = () => {
     setRefCode(null);
     setName('');
     setEmail('');
+    setPhone('');
     setShootDate('');
+    setLocation('');
     setBrief('');
     onClose();
   };
@@ -77,9 +97,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             exit={{ opacity: 0, scale: 0.95, y: 14 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-xl rounded-3xl bg-[#0a0c10] border border-white/14 p-6 sm:p-8 shadow-[0_32px_100px_rgba(0,0,0,0.95)] overflow-hidden"
+            className="relative w-full max-w-2xl rounded-3xl bg-[#0a0c10] border border-white/14 p-6 sm:p-8 shadow-[0_32px_100px_rgba(0,0,0,0.95)] overflow-y-auto max-h-[92vh]"
           >
-            {/* Subtle top green edge aura */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-40 rounded-full blur-[70px] bg-[#8CFF1A]/20"
@@ -95,21 +114,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             </button>
 
             {refCode === null ? (
-              <form onSubmit={handleSubmit} className="relative z-10 space-y-5">
+              <form onSubmit={handleSubmit} className="relative z-10 space-y-4">
                 <div>
                   <div className="inline-flex items-center gap-1.5 font-mono-tech text-[10px] tracking-[0.22em] text-[#8CFF1A] uppercase">
                     <Sparkles className="w-3 h-3" />
-                    <span>Commission Request // KROMA Atelier</span>
+                    <span>Book Shoot // {settings.brandName}</span>
                   </div>
                   <h3 className="mt-2 font-display text-2xl sm:text-3xl font-medium text-white tracking-tight">
-                    Reserve Your Studio Session
+                    Reserve Your Photography Session
                   </h3>
                   <p className="mt-1 text-xs sm:text-sm text-[#8B909A]">
-                    Share your creative brief and our producer will respond within 12 hours with stage availability and treatment notes.
+                    Select your package, shoot style, and preferred date. Bookings log straight into our studio calendar.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                   <div>
                     <label className="block font-mono-tech text-[10px] tracking-[0.16em] text-white/55 uppercase mb-1.5">
                       Your Name *
@@ -119,36 +138,51 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Alex Rivera"
+                      placeholder="Full name"
                       className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#8CFF1A]/70 transition-colors"
                     />
                   </div>
                   <div>
                     <label className="block font-mono-tech text-[10px] tracking-[0.16em] text-white/55 uppercase mb-1.5">
-                      Work Email *
+                      Email *
                     </label>
                     <input
                       type="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="alex@brand.studio"
+                      placeholder="you@domain.com"
                       className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#8CFF1A]/70 transition-colors"
                     />
                   </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block font-mono-tech text-[10px] tracking-[0.16em] text-white/55 uppercase mb-1.5">
-                      Commission Tier
+                      Phone / WhatsApp
+                    </label>
+                    <div className="relative">
+                      <Phone className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="+1 555..."
+                        className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#8CFF1A]/70 transition-colors"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block font-mono-tech text-[10px] tracking-[0.16em] text-white/55 uppercase mb-1.5">
+                      Session Package
                     </label>
                     <select
                       value={selectedPkg}
                       onChange={(e) => setSelectedPkg(e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#101318] border border-white/12 text-sm text-white focus:outline-none focus:border-[#8CFF1A]/70 transition-colors"
                     >
-                      {STUDIO_PACKAGES.map((p) => (
+                      {packages.map((p) => (
                         <option key={p.id} value={p.name}>
                           {p.name} ({p.price})
                         </option>
@@ -157,7 +191,26 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   </div>
                   <div>
                     <label className="block font-mono-tech text-[10px] tracking-[0.16em] text-white/55 uppercase mb-1.5">
-                      Target Shoot Date
+                      Collection Style
+                    </label>
+                    <select
+                      value={collectionFocus}
+                      onChange={(e) => setCollectionFocus(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#101318] border border-white/12 text-sm text-white focus:outline-none focus:border-[#8CFF1A]/70 transition-colors"
+                    >
+                      {collections.map((c) => (
+                        <option key={c.id} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block font-mono-tech text-[10px] tracking-[0.16em] text-white/55 uppercase mb-1.5">
+                      Preferred Shoot Date
                     </label>
                     <div className="relative">
                       <Calendar className="w-3.5 h-3.5 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -169,17 +222,32 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       />
                     </div>
                   </div>
+                  <div>
+                    <label className="block font-mono-tech text-[10px] tracking-[0.16em] text-white/55 uppercase mb-1.5">
+                      Shoot Location
+                    </label>
+                    <div className="relative">
+                      <MapPin className="w-3.5 h-3.5 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={location}
+                        onChange={(e) => setLocation(e.target.value)}
+                        placeholder="Studio Stage / Outdoor / City"
+                        className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#8CFF1A]/70 transition-colors"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div>
                   <label className="block font-mono-tech text-[10px] tracking-[0.16em] text-white/55 uppercase mb-1.5">
-                    Creative Brief / Mood
+                    Creative Brief &amp; Shot List
                   </label>
                   <textarea
                     rows={3}
                     value={brief}
                     onChange={(e) => setBrief(e.target.value)}
-                    placeholder="Editorial eyewear lookbook, dramatic rim lighting, 15 final deliverables..."
+                    placeholder="Lookbook mood, outfit changes, deliverables, references..."
                     className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#8CFF1A]/70 transition-colors resize-none"
                   />
                 </div>
@@ -188,7 +256,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   type="submit"
                   className="w-full py-3.5 rounded-full bg-[#8CFF1A] hover:bg-[#a3ff45] text-black text-sm font-medium flex items-center justify-center gap-2 shadow-[0_0_28px_rgba(140,255,26,0.35)] transition-all cursor-pointer"
                 >
-                  <span>Transmit Commission Brief</span>
+                  <span>Confirm Shoot Booking</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </form>
@@ -202,20 +270,20 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <CheckCircle2 className="w-7 h-7 text-[#8CFF1A]" />
                 </div>
                 <div className="font-mono-tech text-[11px] tracking-[0.22em] text-[#8CFF1A]">
-                  TRANSMISSION CONFIRMED // REF #{refCode}
+                  BOOKING LOGGED // REF #{refCode}
                 </div>
                 <h3 className="font-display text-2xl font-medium text-white">
-                  Studio Brief Logged for {name}
+                  Shoot Reserved for {name}
                 </h3>
                 <p className="text-sm text-[#8B909A] max-w-sm mx-auto leading-relaxed">
-                  Our executive producer has received your <strong className="text-white">{selectedPkg}</strong> inquiry and will email <strong className="text-white">{email}</strong> shortly.
+                  Your <strong className="text-white">{selectedPkg}</strong> ({collectionFocus}) booking is now live in the {settings.brandName} Admin Inbox. We will follow up at <strong className="text-white">{email}</strong>.
                 </p>
                 <button
                   type="button"
                   onClick={resetAndClose}
                   className="mt-4 laser-pill-btn px-6 py-2.5 rounded-full text-xs font-medium text-white cursor-pointer"
                 >
-                  Return to Portfolio
+                  Done
                 </button>
               </motion.div>
             )}

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Check } from 'lucide-react';
-import { STUDIO_PACKAGES } from '../data/photos';
+import type { StudioPackage } from '../data/photos';
+import { useStudio } from '../context/useStudio';
 import { HybridText } from './HybridText';
 
 interface PricingTiersProps {
@@ -9,25 +10,27 @@ interface PricingTiersProps {
 }
 
 export const PricingTiers: React.FC<PricingTiersProps> = ({ onSelectPackage }) => {
+  const { packages } = useStudio();
+
   return (
     <section id="pricing" className="relative py-24 sm:py-32 px-4 sm:px-8 bg-[#050507]">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-14 sm:mb-18">
           <div className="inline-flex items-center gap-2 font-mono-tech text-[11px] tracking-[0.22em] text-[#8CFF1A] uppercase mb-3">
             <span className="w-2 h-[1px] bg-[#8CFF1A]" />
-            <span>Studio Commissions</span>
+            <span>Book Shoot // Packages</span>
             <span className="w-2 h-[1px] bg-[#8CFF1A]" />
           </div>
           <h2 className="font-display text-3xl sm:text-5xl font-medium tracking-tight text-white">
-            <HybridText text="Tailored *Production* Tiers" />
+            <HybridText text="Tailored *Session* Tiers" />
           </h2>
           <p className="mt-3 text-sm sm:text-base text-[#8B909A] max-w-lg mx-auto">
-            Transparent production packages with dedicated medium-format optics, art direction, and gallery-grade retouching.
+            Transparent production packages with medium-format optics, creative direction, and gallery-grade retouching.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {STUDIO_PACKAGES.map((pkg, idx) => (
+          {packages.map((pkg, idx) => (
             <SpotlightCard
               key={pkg.id}
               pkg={pkg}
@@ -42,7 +45,7 @@ export const PricingTiers: React.FC<PricingTiersProps> = ({ onSelectPackage }) =
 };
 
 interface SpotlightCardProps {
-  pkg: (typeof STUDIO_PACKAGES)[number];
+  pkg: StudioPackage;
   delay: number;
   onSelect: () => void;
 }
@@ -69,7 +72,6 @@ const SpotlightCard: React.FC<SpotlightCardProps> = ({ pkg, delay, onSelect }) =
           : 'bg-[#0a0c10] border border-white/10 hover:border-white/25'
       }`}
     >
-      {/* Dynamic pointer-tracking spotlight aura */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -inset-px rounded-3xl transition-opacity duration-300"
@@ -127,7 +129,7 @@ const SpotlightCard: React.FC<SpotlightCardProps> = ({ pkg, delay, onSelect }) =
       <button
         type="button"
         onClick={onSelect}
-        data-cursor="SELECT"
+        data-cursor="BOOK"
         className={`relative z-10 mt-8 w-full py-3.5 rounded-full text-xs font-medium flex items-center justify-center gap-2 transition-all cursor-pointer ${
           pkg.featured
             ? 'bg-[#8CFF1A] text-black hover:bg-[#a4ff47] shadow-[0_0_24px_rgba(140,255,26,0.35)]'

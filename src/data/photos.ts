@@ -1,11 +1,10 @@
-export type PhotoCategory = 'Editorial' | 'Portrait' | 'Automotive' | 'Architecture';
-
 export interface PhotoWork {
   id: string;
   code: string;
   title: string;
   subtitle: string;
-  category: PhotoCategory;
+  collectionId: string;
+  category: string;
   image: string;
   client: string;
   year: string;
@@ -18,181 +17,143 @@ export interface PhotoWork {
   lighting: string;
   colorStory: string;
   featuredInHero: boolean;
+  isTrending: boolean;
+  isNewArrival: boolean;
+  isDarkroomPlate: boolean;
+  likes: number;
+  createdAt: number;
 }
 
-export const STUDIO_PHOTOS: PhotoWork[] = [
+export interface StudioCollection {
+  id: string;
+  name: string;
+  tagline: string;
+  accentCode: string;
+}
+
+export interface StudioPackage {
+  id: string;
+  name: string;
+  badge: string;
+  price: string;
+  turnaround: string;
+  description: string;
+  features: string[];
+  featured: boolean;
+}
+
+export interface EnquiryItem {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  inquiryType:
+    | 'General Question'
+    | 'Rates & Packages'
+    | 'Event Coverage'
+    | 'Brand Collaboration';
+  message: string;
+  status: 'new' | 'replied' | 'archived';
+  adminNote: string;
+  createdAt: number;
+}
+
+export interface BookingItem {
+  id: string;
+  refCode: string;
+  name: string;
+  email: string;
+  phone: string;
+  packageName: string;
+  collectionFocus: string;
+  shootDate: string;
+  location: string;
+  brief: string;
+  status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
+  adminNote: string;
+  createdAt: number;
+}
+
+export interface StudioSettings {
+  brandName: string;
+  tagline: string;
+  email: string;
+  phone: string;
+  instagram: string;
+  locations: string;
+  adminPin: string;
+}
+
+// Zero demo images: starts completely clean until photos are uploaded in Admin Studio
+export const INITIAL_PHOTOS: PhotoWork[] = [];
+
+export const DEFAULT_COLLECTIONS: StudioCollection[] = [
   {
-    id: 'kroma-01',
-    code: 'FRM-001',
-    title: 'Chrome Gaze // Study I',
-    subtitle: 'Translucent architectural eyewear under directional strobe',
-    category: 'Editorial',
-    image: '/images/photo-01.jpg',
-    client: 'Aether Optics Paris',
-    year: '2026',
-    location: 'Studio A // Milan',
-    camera: 'Hasselblad X2D 100C',
-    lens: 'XCD 90mm f/2.5V',
-    aperture: 'f/2.8',
-    shutter: '1/250s',
-    iso: '64',
-    lighting: 'Twin Profoto Pro-11 + 150cm Parabolic Silver',
-    colorStory: 'Neutral titanium highlights with cool silver-slate midtones.',
-    featuredInHero: true,
+    id: 'col-editorial',
+    name: 'Editorial',
+    tagline: 'High-contrast magazine spreads & conceptual studio direction',
+    accentCode: 'COL-01',
   },
   {
-    id: 'kroma-02',
-    code: 'FRM-002',
-    title: 'Obsidian Monolith',
-    subtitle: 'Specular liquid-black visor sculpture',
-    category: 'Portrait',
-    image: '/images/photo-02.jpg',
-    client: 'Vanguard Couture',
-    year: '2026',
-    location: 'Darkroom Stage 02',
-    camera: 'Phase One XF IQ4',
-    lens: 'Schneider 110mm LS',
-    aperture: 'f/5.6',
-    shutter: '1/400s',
-    iso: '50',
-    lighting: 'Dual vertical strip softboxes + black negative fill',
-    colorStory: 'Deep crushed obsidian blacks carved by razor-sharp rim reflections.',
-    featuredInHero: true,
+    id: 'col-portraits',
+    name: 'Portraits',
+    tagline: 'Intimate medium-format character & monochrome studies',
+    accentCode: 'COL-02',
   },
   {
-    id: 'kroma-03',
-    code: 'FRM-003',
-    title: 'Brutalist Atrium',
-    subtitle: 'Vertical geometric daylight cutting concrete haze',
-    category: 'Architecture',
-    image: '/images/photo-03.jpg',
-    client: 'Kunsthalle Zurich',
-    year: '2026',
-    location: 'Zurich West',
-    camera: 'Leica SL3',
-    lens: 'APO-Summicron 35mm',
-    aperture: 'f/4.0',
-    shutter: '1/160s',
-    iso: '100',
-    lighting: 'Natural zenithal skylights + subtle atmospheric hazer',
-    colorStory: 'High-contrast archival selenium silver monochrome grade.',
-    featuredInHero: true,
+    id: 'col-weddings',
+    name: 'Weddings & Events',
+    tagline: 'Timeless documentary storytelling & celebration frames',
+    accentCode: 'COL-03',
   },
   {
-    id: 'kroma-04',
-    code: 'FRM-004',
-    title: 'Acid Horizon Split',
-    subtitle: 'Dual-gel lime and amber optical refraction portrait',
-    category: 'Portrait',
-    image: '/images/photo-04.jpg',
-    client: 'Kroma Lab Originals',
-    year: '2026',
-    location: 'Studio B // Tokyo',
-    camera: 'Hasselblad X2D 100C',
-    lens: 'XCD 55mm f/2.5V',
-    aperture: 'f/2.5',
-    shutter: '1/320s',
-    iso: '64',
-    lighting: 'Cross-projected Acid Lime (#8CFF1A) & Warm Amber CTO gels',
-    colorStory: 'Electric green laser split colliding against molten copper warmth.',
-    featuredInHero: true,
+    id: 'col-fashion',
+    name: 'Fashion',
+    tagline: 'Lookbooks, couture silhouettes, and sculptural strobe lighting',
+    accentCode: 'COL-04',
   },
   {
-    id: 'kroma-05',
-    code: 'FRM-005',
-    title: 'Apex Wet Asphalt',
-    subtitle: 'Matte ceramic concept superbike on mirror rain tarmac',
-    category: 'Automotive',
-    image: '/images/photo-05.jpg',
-    client: 'Volt Moto R&D',
-    year: '2026',
-    location: 'Proving Ground // Munich',
-    camera: 'Phase One XF IQ4 150MP',
-    lens: 'Schneider 80mm LS',
-    aperture: 'f/8.0',
-    shutter: '1/125s',
-    iso: '50',
-    lighting: 'Overhead 6x6m silk diffuser boom + low ground bounce',
-    colorStory: 'Clinical matte ceramic whites balanced over wet carbon steel reflections.',
-    featuredInHero: true,
+    id: 'col-automotive',
+    name: 'Automotive',
+    tagline: 'Rolling motion, rain-slicked tarmac, and studio reflections',
+    accentCode: 'COL-05',
   },
   {
-    id: 'kroma-06',
-    code: 'FRM-006',
-    title: 'Iridescent Symmetry',
-    subtitle: 'Macro beauty eyewear with lime-gold optical coating',
-    category: 'Editorial',
-    image: '/images/photo-06.jpg',
-    client: 'Solstice Eyewear',
-    year: '2026',
-    location: 'Studio A // London',
-    camera: 'Hasselblad X2D 100C',
-    lens: 'XCD 120mm Macro',
-    aperture: 'f/3.2',
-    shutter: '1/200s',
-    iso: '64',
-    lighting: 'Horizontal linear LED tubes + axial ring specular fill',
-    colorStory: 'Acid-lime reflective refraction paired with luminous editorial skin tones.',
-    featuredInHero: true,
-  },
-  {
-    id: 'kroma-07',
-    code: 'FRM-007',
-    title: 'Ultraviolet Profile',
-    subtitle: 'Solar flare visor against electric magenta cyclorama',
-    category: 'Editorial',
-    image: '/images/photo-07.jpg',
-    client: 'Vogue Futura Issue',
-    year: '2026',
-    location: 'Cyclorama 01 // Paris',
-    camera: 'Hasselblad X2D 100C',
-    lens: 'XCD 90mm f/2.5V',
-    aperture: 'f/2.8',
-    shutter: '1/250s',
-    iso: '64',
-    lighting: 'Magenta cyc wash + hard Fresnel edge key',
-    colorStory: 'Saturated electric ultraviolet backdrop contrasting fiery amber visor gradient.',
-    featuredInHero: true,
-  },
-  {
-    id: 'kroma-08',
-    code: 'FRM-008',
-    title: 'Optical Prism // 90mm',
-    subtitle: 'Brushed titanium optics under darkroom laser flares',
-    category: 'Architecture',
-    image: '/images/photo-08.jpg',
-    client: 'Kroma Optical Systems',
-    year: '2026',
-    location: 'Optics Lab // Berlin',
-    camera: 'Phase One IQ4',
-    lens: 'Schneider 120mm Macro',
-    aperture: 'f/11',
-    shutter: '1.2s',
-    iso: '50',
-    lighting: 'Focused optical prism beams + micro-fiber spotlighting',
-    colorStory: 'Emerald laser flare dispersing across raw machined titanium surfaces.',
-    featuredInHero: false,
+    id: 'col-architecture',
+    name: 'Architecture',
+    tagline: 'Geometric daylight, spatial minimalism, and structural form',
+    accentCode: 'COL-06',
   },
 ];
+
+export const DEFAULT_SETTINGS: StudioSettings = {
+  brandName: 'Jibrizy Photography',
+  tagline: 'Turning raw light and shadow into timeless editorial imagery.',
+  email: 'hello@jibrizyphotography.com',
+  phone: '+1 (555) 234-8910',
+  instagram: '@jibrizyphotography',
+  locations: 'STUDIO // EDITORIAL // WORLDWIDE',
+  adminPin: '2026',
+};
 
 export const STUDIO_PILLARS = [
   {
     code: '01 // OPTICS',
-    title: '100MP Medium Format Capture',
+    title: 'Medium Format Clarity',
     description:
-      'Every frame is captured on Hasselblad and Phase One digital backs for unmatched micro-contrast, tonal depth, and skin fidelity.',
+      'Every frame is captured with precision prime optics for extraordinary micro-contrast, tonal depth, and authentic skin fidelity.',
   },
   {
     code: '02 // COLOR LAB',
-    title: 'Precision Raw-to-Color Grading',
+    title: 'Raw-to-Color Darkroom',
     description:
-      'Custom optical LUT pipelines transform flat monochrome negatives into sculpted, gallery-grade cinema color.',
+      'Custom optical LUT pipelines transform raw monochrome negatives into sculpted, gallery-grade cinema color.',
   },
   {
     code: '03 // MASTERING',
     title: 'Print & 8K Archival Delivery',
     description:
-      'Live tethered client review on set paired with 16-bit museum archival TIFF, billboard, and high-res digital masters.',
+      'Live tethered client review on set paired with 16-bit museum archival TIFF, print, and social masters.',
   },
 ];
 
@@ -203,15 +164,15 @@ export const STUDIO_PROCESS = [
     title: 'Visual Direction & Lighting Blueprint',
     duration: 'DAY 01–03',
     detail:
-      'Moodboards, lens focal mapping, set geometry, and bespoke gel/strobe lighting diagrams crafted around your campaign identity.',
+      'Moodboards, lens focal mapping, set geometry, and bespoke lighting diagrams crafted around your vision.',
   },
   {
     step: '02',
     tag: 'ON-SET CAPTURE',
-    title: 'Tethered 100MP Studio Production',
+    title: 'Tethered Studio Production',
     duration: 'SHOOT DAY',
     detail:
-      'Real-time calibrated EIZO color monitoring on set so creative directors approve framing, posing, and micro-expressions live.',
+      'Real-time calibrated color monitoring on set so you approve framing, posing, and lighting live.',
   },
   {
     step: '03',
@@ -219,7 +180,7 @@ export const STUDIO_PROCESS = [
     title: 'Editorial Retouch & Color Science',
     duration: 'DAY 05–08',
     detail:
-      'Non-destructive frequency separation, optical contrast sculpting, and bespoke split-tone color grading built in 16-bit ProPhoto RGB.',
+      'Non-destructive frequency separation, optical contrast sculpting, and custom split-tone color grading.',
   },
   {
     step: '04',
@@ -227,56 +188,59 @@ export const STUDIO_PROCESS = [
     title: 'Multi-Format Master Delivery',
     duration: 'DAY 10',
     detail:
-      'Encrypted private client vault containing lossless archival TIFFs, CMYK print proofs, and ultra-crisp web/social crops.',
+      'Private encrypted delivery vault containing lossless archival prints and ultra-sharp digital masters.',
   },
 ];
 
-export const STUDIO_PACKAGES = [
+export const DEFAULT_PACKAGES: StudioPackage[] = [
   {
     id: 'pkg-editorial',
     name: 'Editorial Portrait',
     badge: 'STUDIO SESSION',
-    price: '$1,850',
+    price: '$650',
     turnaround: '5-Day Delivery',
-    description: 'Precision medium-format studio session tailored for artists, founders, and personal lookbooks.',
+    description:
+      'Precision studio portrait session crafted for artists, creators, couples, and personal lookbooks.',
     features: [
-      '4-Hour Studio Stage Access',
-      'Hasselblad X2D 100C Tethered Shoot',
-      '2 Bespoke Lighting & Gel Setups',
-      '12 Master Retouched 16-bit Plates',
+      '3-Hour Studio Stage Access',
+      'Full Tethered Live Preview',
+      '2 Bespoke Lighting & Backdrop Setups',
+      '15 Master Retouched High-Res Plates',
       'Monochrome Halftone + Color Variants',
     ],
     featured: false,
   },
   {
     id: 'pkg-campaign',
-    name: 'Commercial Campaign',
+    name: 'Commercial & Brand Shoot',
     badge: 'MOST REQUESTED',
-    price: '$4,600',
+    price: '$1,850',
     turnaround: '7-Day Delivery',
-    description: 'Full-scale brand campaign production engineered for eyewear, fashion, tech, and automotive launches.',
+    description:
+      'Full-scale brand campaign or fashion production engineered for standout visual impact across web and print.',
     features: [
-      'Full-Day Production (10 Hours)',
-      'Phase One 150MP + Cinema Optics',
-      'Dedicated Lighting Director & Digi-Tech',
-      '30 Gallery-Graded Campaign Masters',
+      'Full-Day Production (8 Hours)',
+      'Multi-Lighting Cinema Rig & Styling Prep',
+      'Live Art Direction & Creative Review',
+      '35 Gallery-Graded Campaign Masters',
       'Custom Color LUT & Print Proofing',
     ],
     featured: true,
   },
   {
     id: 'pkg-atelier',
-    name: 'Full Production Atelier',
-    badge: 'BESPOKE GLOBAL',
+    name: 'Signature Event & Bespoke',
+    badge: 'CUSTOM COVERAGE',
     price: 'Custom',
     turnaround: 'Priority Vault',
-    description: 'Multi-day architectural, automotive rolling shot, or international editorial unit with full art direction.',
+    description:
+      'Multi-location weddings, destination campaigns, or automotive shoots tailored around your timeline.',
     features: [
-      'Multi-Location or Brutalist Set Design',
-      'Full Crew, Styling & Set Fabrication',
-      'Unlimited Tethered Review Stations',
-      '60+ Archival Print & Billboard Masters',
-      'Exclusive Worldwide Commercial Licensing',
+      'Multi-Location or Full-Weekend Coverage',
+      'Second Shooter & Lighting Assistant',
+      'Sneak Peek Express Selects in 48 Hours',
+      '80+ Archival Print & Digital Masters',
+      'Dedicated Private Online Gallery',
     ],
     featured: false,
   },
