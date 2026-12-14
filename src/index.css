@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-obsidian: #050507;
+    --bg-elevated: #0b0d10;
+    --text-primary: #ffffff;
+    --text-muted: #8b909a;
+    --accent-laser: #8cff1a;
+    --accent-laser-core: #dcffb0;
+    --accent-laser-glow: rgba(132, 255, 26, 0.35);
+    --font-display: 'Space Grotesk', system-ui, sans-serif;
+    --font-pixel: 'Pixelify Sans', monospace;
+    --font-sans: 'Inter', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    background-color: #050507;
+    color: #ffffff;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  body {
+    margin: 0;
+    background-color: #050507;
+    color: #ffffff;
+    overflow-x: hidden;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-pixel {
+  font-family: var(--font-pixel);
+  letter-spacing: 0.01em;
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+}
+
+/* Film grain darkroom overlay */
+.film-grain {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Signature green top-rim button glow matching reference */
+.laser-pill-btn {
+  position: relative;
+  background: linear-gradient(180deg, rgba(24, 30, 22, 0.92) 0%, rgba(10, 12, 11, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 -1px 18px rgba(140, 255, 26, 0.25),
+    inset 0 1px 0 rgba(160, 255, 70, 0.45),
+    0 12px 32px rgba(0, 0, 0, 0.75);
+  transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.laser-pill-btn:hover {
+  border-color: rgba(140, 255, 26, 0.55);
+  box-shadow:
+    0 0 28px rgba(140, 255, 26, 0.38),
+    inset 0 1px 0 rgba(216, 255, 156, 0.7),
+    0 16px 40px rgba(0, 0, 0, 0.85);
+  transform: translateY(-2px);
+}
+
+/* Subtle custom dark scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #050507;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(140, 255, 26, 0.55);
+}
+
+/* Marquee animation */
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 28s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Laser particle float */
+@keyframes floatSparkle {
+  0%, 100% {
+    transform: translateY(0px) scale(0.8);
+    opacity: 0.2;
+  }
+  50% {
+    transform: translateY(-18px) scale(1.2);
+    opacity: 0.9;
+  }
+}
+
+.sparkle-dot {
+  animation: floatSparkle var(--dur, 3s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
